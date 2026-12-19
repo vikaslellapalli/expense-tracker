@@ -1,5 +1,6 @@
 package com.vikaslellapalli.expense_tracker.service;
 
+import com.vikaslellapalli.expense_tracker.dto.SettlementResponse;
 import com.vikaslellapalli.expense_tracker.entity.Expense;
 import com.vikaslellapalli.expense_tracker.entity.ExpenseSplit;
 import com.vikaslellapalli.expense_tracker.repository.ExpenseGroupRepository;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -73,5 +75,62 @@ public class BalanceService {
         }
 
         return balances;
+    }
+
+
+    @Transactional(readOnly = true)
+    public List<SettlementResponse> simplifyDebts(Long groupId) {
+        Map<Long, BigDecimal> balances = calculateNetBalances(groupId);
+
+        List<MutableBalance> debtors = new ArrayList<>();
+        List<MutableBalance> creditors = new ArrayList<>();
+
+        balances.forEach((userId, balance) -> {
+            if (balance.signum() < 0) {
+                debtors.add(new MutableBalance(userId, balance.abs()));
+            } else if (balance.signum() > 0) {
+                creditors.add(new MutableBalance(userId, balance));
+            }
+        });
+
+        List<SettlementResponse> settlements = new ArrayList<>();
+        int debtorIndex = 0;
+        int creditorIndex = 0;
+
+        while (debtorIndex < debtors.size()
+                && creditorIndex < creditors.size()) {
+            MutableBalance debtor = debtors.get(debtorIndex);
+            MutableBalance creditor = creditors.get(creditorIndex);
+
+            BigDecimal payment = debtor.remaining.min(creditor.remaining);
+
+            settlements.add(new SettlementResponse(
+                    debtor.userId,
+                    creditor.userId,
+                    payment
+            ));
+
+            debtor.remaining = debtor.remaining.subtract(payment);
+            creditor.remaining = creditor.remaining.subtract(payment);
+
+            if (debtor.remaining.signum() == 0) {
+                debtorIndex++;
+            }
+            if (creditor.remaining.signum() == 0) {
+                creditorIndex++;
+            }
+        }
+
+        return settlements;
+    }
+
+    private static class MutableBalance {
+        private final Long userId;
+        private BigDecimal remaining;
+
+        private MutableBalance(Long userId, BigDecimal remaining) {
+            this.userId = userId;
+            this.remaining = remaining;
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.vikaslellapalli.expense_tracker.service;
 
+import com.vikaslellapalli.expense_tracker.dto.GroupMemberResponse;
 import com.vikaslellapalli.expense_tracker.entity.*;
 import com.vikaslellapalli.expense_tracker.repository.*;
 import org.springframework.stereotype.Service;

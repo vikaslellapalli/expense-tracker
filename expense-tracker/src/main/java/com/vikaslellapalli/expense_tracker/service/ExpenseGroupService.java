@@ -1,13 +1,16 @@
 package com.vikaslellapalli.expense_tracker.service;
 
+import com.vikaslellapalli.expense_tracker.dto.GroupMemberResponse;
 import com.vikaslellapalli.expense_tracker.entity.ExpenseGroup;
 import com.vikaslellapalli.expense_tracker.entity.GroupMembership;
 import com.vikaslellapalli.expense_tracker.entity.User;
 import com.vikaslellapalli.expense_tracker.repository.ExpenseGroupRepository;
 import com.vikaslellapalli.expense_tracker.repository.GroupMembershipRepository;
 import com.vikaslellapalli.expense_tracker.repository.UserRepository;
-import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 public class ExpenseGroupService {
@@ -42,5 +45,27 @@ public class ExpenseGroupService {
         }
 
         return membershipRepository.save(new GroupMembership(user, group));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ExpenseGroup> getAllGroups() {
+        return groupRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<GroupMemberResponse> getMembers(Long groupId) {
+        if (!groupRepository.existsById(groupId)) {
+            throw new IllegalArgumentException("Group not found");
+        }
+
+        return membershipRepository.findByExpenseGroup_Id(groupId)
+                .stream()
+                .map(membership -> new GroupMemberResponse(
+                        membership.getUser().getId(),
+                        membership.getUser().getName(),
+                        membership.getUser().getEmail(),
+                        membership.getJoinedAt()
+                ))
+                .toList();
     }
 }
