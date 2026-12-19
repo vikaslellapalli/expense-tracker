@@ -9,4 +9,5 @@ public interface ExpenseSplitRepository
         extends JpaRepository<ExpenseSplit, Long> {
 
     List<ExpenseSplit> findByExpense_Id(Long expenseId);
+    List<ExpenseSplit> findByExpense_ExpenseGroup_Id(Long groupId);
 }
